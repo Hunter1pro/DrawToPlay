@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.40 - 2026-11-29
+- The 0.6.39 rule only picks the visit: a visit left from its last step gives way to the level's next visit once the
+  story has reached it. Joined again before that, or with no later visit, she is back on the step she left, still going,
+  as before.
+
 ## 0.6.39 - 2026-11-29
 - A visit left from its last step is finished once the story runs in a Level after it. A last step that ends by leaving
   (out through a door) is never done on its own board, so its cursor was saved still going: back in that level, its
