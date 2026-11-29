@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.39 - 2026-11-29
+- A visit left from its last step is finished once the story runs in a Level after it. A last step that ends by leaving
+  (out through a door) is never done on its own board, so its cursor was saved still going: back in that level, its
+  exit step ran again instead of the next visit. A visit left before its last step is still resumed where she left it.
+  `LevelVisits.LevelsAfter`.
+
 ## 0.6.38 - 2026-11-27
 - A level's later visit begins only once the story has reached it: the Level node before it in the tree is finished
   (`StateTreeContextHost.Reached`, `LevelVisits.LevelBefore`). Back in the hall before the third floor — a relaunch, or

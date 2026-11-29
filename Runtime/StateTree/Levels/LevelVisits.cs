@@ -81,6 +81,16 @@ namespace PowerOfFire.DrawToPlay
             return at > 0 ? levels[at - 1] : "";
         }
 
+        /// <summary>The Level nodes after <paramref name="visitNode"/> in tree order — any level's.</summary>
+        public static List<string> LevelsAfter(StateTreeAsset episode, string visitNode)
+        {
+            var levels = new List<string>();
+            if (episode != null)
+                Levels(episode.root, levels, 0);
+            int at = levels.IndexOf(visitNode);
+            return at >= 0 ? levels.GetRange(at + 1, levels.Count - at - 1) : new List<string>();
+        }
+
         private static void Levels(StateTreeNodeAsset node, List<string> into, int depth)
         {
             if (node == null || depth > 64)

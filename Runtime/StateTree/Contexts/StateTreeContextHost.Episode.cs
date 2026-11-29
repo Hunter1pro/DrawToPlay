@@ -81,7 +81,7 @@ namespace PowerOfFire.DrawToPlay
             if (!cursor.isEmpty && IsUnder(tree, cursor.node, levelNode))
             {
                 entry = cursor.node;
-                complete = cursor.complete;
+                complete = cursor.complete || LeftFromItsEnd(levelNode, cursor);
             }
 
             m_EpisodeLevel = levelHost;
@@ -168,7 +168,8 @@ namespace PowerOfFire.DrawToPlay
 
         /// <summary>
         /// The visit <paramref name="level"/> joins next: its first Level node not finished, in tree order — finished
-        /// when its part is over (<see cref="LevelVisits.IsOver"/>: it left, or rests at its end), when a later visit
+        /// when its part is over (<see cref="LevelVisits.IsOver"/>: it left, or rests at its end), when she left it from
+        /// its last step and the story runs in a Level after it, when a later visit
         /// has begun, or, not begun, when nothing in it is switched on. A later visit not begun yet is joined only once
         /// the story has reached it (<see cref="Reached"/>); until then the level stays on the visit it had, resting
         /// there — back in the hall before the third floor is the hall's first part over, not its second. All
@@ -189,7 +190,7 @@ namespace PowerOfFire.DrawToPlay
                     : m_Cursors.TryGetValue(visits[i], out StateTreeEpisodeCursor kept) ? kept : null;
                 if (at == null)
                     continue;
-                if (!LevelVisits.IsOver(tree, visits[i], at))
+                if (!Finished(visits[i], at))
                     return visits[i];
                 next = i + 1;
                 break;
@@ -217,7 +218,7 @@ namespace PowerOfFire.DrawToPlay
             {
                 StateTreeEpisodeCursor at = CursorOfVisit(before);
                 if (!at.isEmpty)
-                    return LevelVisits.IsOver(tree, before, at) || LaterVisitBegun(before);
+                    return Finished(before, at) || LaterVisitBegun(before);
                 if (LaterVisitBegun(before))
                     return true;
                 if (!LevelVisits.RunsNothing(tree, before))
@@ -225,6 +226,27 @@ namespace PowerOfFire.DrawToPlay
                 before = LevelVisits.LevelBefore(tree, before);
             }
             return true;
+        }
+
+        /// <summary>A visit's part is over at <paramref name="at"/>, or she left it from its end.</summary>
+        private bool Finished(string visit, StateTreeEpisodeCursor at)
+        {
+            return LevelVisits.IsOver(tree, visit, at) || LeftFromItsEnd(visit, at);
+        }
+
+        /// <summary>Whether the run stood on the visit's last step, still going, and the story already runs in a Level
+        /// after it: a last step that ends by leaving — out through a door — is never done on its level's board.</summary>
+        private bool LeftFromItsEnd(string visit, StateTreeEpisodeCursor at)
+        {
+            if (at == null || at.isEmpty || at.complete
+                || !LevelVisits.IsOver(tree, visit, new StateTreeEpisodeCursor { node = at.node, complete = true }))
+                return false;
+            foreach (string later in LevelVisits.LevelsAfter(tree, visit))
+            {
+                if (!CursorOfVisit(later).isEmpty)
+                    return true;
+            }
+            return false;
         }
 
         private bool LaterVisitBegun(string visit)
