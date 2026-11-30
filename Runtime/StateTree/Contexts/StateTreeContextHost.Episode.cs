@@ -50,12 +50,18 @@ namespace PowerOfFire.DrawToPlay
         private string m_EpisodeLevelName = "";
         private string m_EpisodeLevelNode = "";
         private string m_PublishedStep;
+        private string m_ResumedAt = "";
 
         /// <summary>The level whose part of the episode is running, or empty.</summary>
         public string episodeLevel => m_EpisodeLevelName;
 
         /// <summary>The visit running — its Level node's id — or empty.</summary>
         public string episodeVisit => m_EpisodeLevelNode;
+
+        /// <summary>The step this join resumed still going, as she left it, while it runs; empty on a fresh start and
+        /// once the run moves on. A step that waits on something done just before she left — a portal pressed — tells
+        /// its resume from a fresh start by it.</summary>
+        public string episodeResumedAt => m_ResumedAt;
 
         /// <summary>
         /// The level <paramref name="level"/> is up and put back: its node runs on
@@ -87,6 +93,7 @@ namespace PowerOfFire.DrawToPlay
             m_EpisodeLevel = levelHost;
             m_EpisodeLevelName = level ?? "";
             m_EpisodeLevelNode = levelNode;
+            m_ResumedAt = entry != levelNode && !complete ? entry : "";
             StateTreeExecutor executor = EnsureExecutor();
             executor.data = tree;
             executor.parameterOverrides = parameterOverrides;
@@ -115,6 +122,7 @@ namespace PowerOfFire.DrawToPlay
             m_EpisodeLevel = null;
             m_EpisodeLevelName = "";
             m_EpisodeLevelNode = "";
+            m_ResumedAt = "";
         }
 
         /// <summary>Where the run stands in <paramref name="level"/> — live while it is the joined one, else its
@@ -351,6 +359,9 @@ namespace PowerOfFire.DrawToPlay
         {
             if (ReferenceEquals(m_EpisodeLevel, null) || m_Executor == null)
                 return;
+            if (m_ResumedAt.Length > 0 && (!m_Executor.isRunning || m_Executor.activeNodeId != m_ResumedAt
+                || m_Executor.activeNodeComplete))
+                m_ResumedAt = "";
             if (!m_Executor.isRunning)
             {
                 Keep(m_EpisodeLevelNode, m_EpisodeLevelNode, true);

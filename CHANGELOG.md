@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.44 - 2026-11-30
+- `StateTreeContextHost.episodeResumedAt`: the step a join resumed still going, as she left it, until the run moves on;
+  empty on a fresh start. A step waiting on something done just before she left (a portal pressed) tells its resume from
+  a fresh start by it.
+
 ## 0.6.43 - 2026-11-30
 - 0.6.42 narrowed: a visit left from its last step rests only once a Level after it is finished — the story went on past
   that step (the lobby's "out the back door" while the hall's second part runs, before the lobby's next visit). With a

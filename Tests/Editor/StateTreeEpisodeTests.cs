@@ -336,6 +336,27 @@ namespace PowerOfFire.DrawToPlay.Tests
         }
 
         [Test]
+        public void AStepResumedAsSheLeftIt_IsToldFromAFreshStart_UntilTheRunMovesOn()
+        {
+            StateTreeContextHost episode = Host("Episode", StateTreeContextKind.Episode, Episode());
+            StateTreeContextHost hall = Host("Hall", StateTreeContextKind.Level);
+            episode.JoinEpisode("Hall", hall);
+            Assert.AreEqual("", episode.episodeResumedAt, "a first visit starts fresh");
+            Unload(hall);
+
+            StateTreeContextHost again = Host("Hall again", StateTreeContextKind.Level);
+            episode.JoinEpisode("Hall", again);
+            Assert.AreEqual("s1", episode.episodeResumedAt, "back on the step she left, still going");
+            again.Context.blackboard["done.s1"] = 1f;
+            episode.TickTree(0.1f);
+            episode.TickTree(0.1f);
+            Assert.AreEqual("s2", episode.activeNodeId);
+            Assert.AreEqual("", episode.episodeResumedAt, "the next step starts fresh");
+            Unload(again);
+            Assert.AreEqual("", episode.episodeResumedAt, "nothing joined");
+        }
+
+        [Test]
         public void TheCursors_TravelThroughASave_IntoANewSession()
         {
             StateTreeContextHost episode = Host("Episode", StateTreeContextKind.Episode, Episode());
