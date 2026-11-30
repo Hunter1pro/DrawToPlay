@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.42 - 2026-11-30
+- A visit left from its last step, the story running in a Level after it, rests when joined again before the level's
+  next visit: that step is done, so no task shows (the lobby's "out the back door" while the hall's second part runs).
+  A quit mid-step with nothing after it begun still plays the step again.
+
 ## 0.6.41 - 2026-11-30
 - `LevelVisits.LevelOfManifest` finds a level by a copy of its manifest: on a device the episode tree in the built-in
   scene and a level's scene served by address each hold their own copy, so the same-asset match never held there. A

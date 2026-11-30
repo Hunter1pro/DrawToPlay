@@ -116,19 +116,25 @@ namespace PowerOfFire.DrawToPlay.Tests
         }
 
         /// <summary>A visit's last step that ends by leaving — out through a door — is never done on its board: she
-        /// walks out with it still going. Once the story reaches the level's next visit, that one is joined.</summary>
+        /// walks out with it still going. Back before the level's next visit, the visit rests; once the story reaches it, that one is joined.</summary>
         [Test]
         public void AVisitLeftFromItsLastStep_IsFinished_OnceTheStoryRunsInALaterLevel()
         {
             StateTreeContextHost episode = Host("Episode", StateTreeContextKind.Episode, Story());
             episode.RestoreCursor("Hall", new StateTreeEpisodeCursor { node = "s1" });
             Assert.AreEqual("hall", episode.VisitToJoin("Hall"), "nothing after it begun: its last step still going");
-            episode.RestoreCursor("Lobby", new StateTreeEpisodeCursor { node = "l1" });
-            Assert.IsFalse(episode.Reached("hall2"), "the lobby still going");
             StateTreeContextHost hall = Host("Hall", StateTreeContextKind.Level);
             Assert.IsTrue(episode.JoinEpisode("Hall", hall));
+            Assert.AreEqual(1, Entered("s1"), "a quit mid-step, nothing after it begun: the step plays again");
+            Unload(hall);
+
+            episode.RestoreCursor("Hall", new StateTreeEpisodeCursor { node = "s1" });
+            episode.RestoreCursor("Lobby", new StateTreeEpisodeCursor { node = "l1" });
+            Assert.IsFalse(episode.Reached("hall2"), "the lobby still going");
+            hall = Host("Hall", StateTreeContextKind.Level);
+            Assert.IsTrue(episode.JoinEpisode("Hall", hall));
             Assert.AreEqual("hall", episode.episodeVisit, "back before the second visit: the first");
-            Assert.AreEqual("s1", episode.activeNodeId, "on the step she left, as a quit mid-step plays it again");
+            Assert.AreEqual(1, Entered("s1"), "its part done: it rests, its last step not given again");
             Unload(hall);
 
             episode.RestoreCursor("Lobby", new StateTreeEpisodeCursor { node = "l1", complete = true });

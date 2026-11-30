@@ -81,7 +81,8 @@ namespace PowerOfFire.DrawToPlay
             if (!cursor.isEmpty && IsUnder(tree, cursor.node, levelNode))
             {
                 entry = cursor.node;
-                complete = cursor.complete;
+                // Left from its last step, the story gone on: that step is done, and the visit rests with no task.
+                complete = cursor.complete || LeftFromItsEnd(levelNode, cursor);
             }
 
             m_EpisodeLevel = levelHost;
@@ -173,7 +174,7 @@ namespace PowerOfFire.DrawToPlay
         /// the story has reached it (<see cref="Reached"/>); until then the level stays on the visit it had, resting
         /// there — back in the hall before the third floor is the hall's first part over, not its second. A visit she
         /// left from its last step, the story running in a Level after it, gives way to a later visit the story has
-        /// reached; none, she is back on that step. All
+        /// reached; none, it rests there, its part done. All
         /// finished: the last, resting. With
         /// <paramref name="restoring"/>, as if that cursor were restored first — what a level's birth asks before its
         /// restore has run. Empty when the tree has no node for the level.
