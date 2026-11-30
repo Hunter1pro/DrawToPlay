@@ -237,6 +237,34 @@ namespace PowerOfFire.DrawToPlay.Tests
             Assert.AreSame(level, visit.OwnerOf(visit.Row("lamp")));
         }
 
+        /// <summary>On a device the tree in the built-in scene and a level's scene served by address each hold their own
+        /// copy of a manifest: the copy is found by its name, the same asset still first.</summary>
+        [Test]
+        public void ALevelsManifest_ServedByAddress_IsFoundByItsCopy()
+        {
+            var tree = Make<StateTreeAsset>();
+            tree.root = Node("root");
+            LevelObjectRegistry hall = Manifest("hall.bed");
+            hall.name = "HallObjects";
+            LevelObjectRegistry hall2 = Visit(hall, "hall.phone.1");
+            hall2.name = "Hall2Objects";
+            LevelObjectRegistry lobby = Manifest("lobby.desk");
+            lobby.name = "LobbyObjects";
+            Level("hall", "Hall", tree.root, hall);
+            Level("hall2", "Hall", tree.root, hall2);
+            Level("lobby", "Lobby", tree.root, lobby);
+
+            LevelObjectRegistry copy = Junk(Object.Instantiate(hall));
+            copy.name = hall.name;
+            Assert.AreNotSame(hall, copy);
+            Assert.AreEqual("Hall", LevelVisits.LevelOfManifest(tree, copy), "the scene's own copy of the level's manifest");
+            Assert.AreEqual("Lobby", LevelVisits.LevelOfManifest(tree, lobby), "the same asset, as in the editor");
+
+            LevelObjectRegistry stranger = Manifest("x");
+            stranger.name = "OtherObjects";
+            Assert.IsNull(LevelVisits.LevelOfManifest(tree, stranger), "another name is another level");
+        }
+
         [Test]
         public void ThePlacementPicker_UnderAVisit_ListsTheLevelLessTheHidden_ThenItsOwn_AndAHiddenTargetIsAProblem()
         {

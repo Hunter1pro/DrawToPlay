@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.41 - 2026-11-30
+- `LevelVisits.LevelOfManifest` finds a level by a copy of its manifest: on a device the episode tree in the built-in
+  scene and a level's scene served by address each hold their own copy, so the same-asset match never held there. A
+  level's scene then knew no level: its visit's manifest went unapplied and the other levels' saved cursors were not put
+  back, so a level with a later visit stayed on its first. The same asset is still matched first, then one of the same name.
+
 ## 0.6.40 - 2026-11-29
 - The 0.6.39 rule only picks the visit: a visit left from its last step gives way to the level's next visit once the
   story has reached it. Joined again before that, or with no later visit, she is back on the step she left, still going,

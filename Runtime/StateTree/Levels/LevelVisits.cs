@@ -235,27 +235,34 @@ namespace PowerOfFire.DrawToPlay
         /// or null. How a level's scene finds its name in the episode from the manifest it spawns.</summary>
         public static string LevelOfManifest(StateTreeAsset episode, LevelObjectRegistry manifest)
         {
-            return episode != null && manifest != null ? Carrying(episode.root, manifest, 0) : null;
+            if (episode == null || manifest == null)
+                return null;
+            // A scene served by address carries its own copy of a manifest the built-in tree also names: the same asset
+            // first, then one of the same name.
+            return Carrying(episode.root, manifest, false, 0) ?? Carrying(episode.root, manifest, true, 0);
         }
 
-        private static string Carrying(StateTreeNodeAsset node, LevelObjectRegistry manifest, int depth)
+        private static string Carrying(StateTreeNodeAsset node, LevelObjectRegistry manifest, bool byName, int depth)
         {
             if (node == null || depth > 64)
                 return null;
             for (int i = 0; i < node.tasks.Count; i++)
             {
                 if (node.tasks[i] is IStateTreeLevelVisit visit && visit.visitManifest != null
-                    && (visit.visitManifest == manifest || visit.visitManifest.visitOf == manifest))
+                    && (Same(visit.visitManifest, manifest, byName) || Same(visit.visitManifest.visitOf, manifest, byName)))
                     return visit.levelName;
             }
             for (int i = 0; i < node.children.Count; i++)
             {
-                string found = Carrying(node.children[i], manifest, depth + 1);
+                string found = Carrying(node.children[i], manifest, byName, depth + 1);
                 if (found != null)
                     return found;
             }
             return null;
         }
+
+        private static bool Same(LevelObjectRegistry a, LevelObjectRegistry b, bool byName) =>
+            a != null && (a == b || byName && !string.IsNullOrEmpty(a.name) && a.name == b.name);
 
         /// <summary>What stands in a level on a visit: <paramref name="level"/>'s rows less what
         /// <paramref name="visit"/> hides, then the visit's own. No visit (or not one): the level's rows.</summary>
