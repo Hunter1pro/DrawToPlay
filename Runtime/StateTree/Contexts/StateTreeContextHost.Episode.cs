@@ -81,8 +81,7 @@ namespace PowerOfFire.DrawToPlay
             if (!cursor.isEmpty && IsUnder(tree, cursor.node, levelNode))
             {
                 entry = cursor.node;
-                // Left from its last step, the story gone on: that step is done, and the visit rests with no task.
-                complete = cursor.complete || LeftFromItsEnd(levelNode, cursor);
+                complete = cursor.complete || PassedFromItsEnd(levelNode, cursor);
             }
 
             m_EpisodeLevel = levelHost;
@@ -174,7 +173,8 @@ namespace PowerOfFire.DrawToPlay
         /// the story has reached it (<see cref="Reached"/>); until then the level stays on the visit it had, resting
         /// there — back in the hall before the third floor is the hall's first part over, not its second. A visit she
         /// left from its last step, the story running in a Level after it, gives way to a later visit the story has
-        /// reached; none, it rests there, its part done. All
+        /// reached; none, she is back on that step — resting instead once a Level after it is finished
+        /// (<see cref="PassedFromItsEnd"/>). All
         /// finished: the last, resting. With
         /// <paramref name="restoring"/>, as if that cursor were restored first — what a level's birth asks before its
         /// restore has run. Empty when the tree has no node for the level.
@@ -246,6 +246,22 @@ namespace PowerOfFire.DrawToPlay
             foreach (string later in LevelVisits.LevelsAfter(tree, visit))
             {
                 if (!CursorOfVisit(later).isEmpty)
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>Left from its last step, and a Level after it already finished: the story went on past that step, so
+        /// joined again the visit rests with no task. Only begun after it — she walked out mid-step — the step plays again.</summary>
+        private bool PassedFromItsEnd(string visit, StateTreeEpisodeCursor at)
+        {
+            if (at == null || at.isEmpty || at.complete
+                || !LevelVisits.IsOver(tree, visit, new StateTreeEpisodeCursor { node = at.node, complete = true }))
+                return false;
+            foreach (string later in LevelVisits.LevelsAfter(tree, visit))
+            {
+                StateTreeEpisodeCursor there = CursorOfVisit(later);
+                if (!there.isEmpty && Finished(later, there))
                     return true;
             }
             return false;

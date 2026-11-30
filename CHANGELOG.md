@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.43 - 2026-11-30
+- 0.6.42 narrowed: a visit left from its last step rests only once a Level after it is finished — the story went on past
+  that step (the lobby's "out the back door" while the hall's second part runs, before the lobby's next visit). With a
+  later Level only begun — she walked out mid-step — the step plays again, as before 0.6.42.
+
 ## 0.6.42 - 2026-11-30
 - A visit left from its last step, the story running in a Level after it, rests when joined again before the level's
   next visit: that step is done, so no task shows (the lobby's "out the back door" while the hall's second part runs).

@@ -116,29 +116,55 @@ namespace PowerOfFire.DrawToPlay.Tests
         }
 
         /// <summary>A visit's last step that ends by leaving — out through a door — is never done on its board: she
-        /// walks out with it still going. Back before the level's next visit, the visit rests; once the story reaches it, that one is joined.</summary>
+        /// walks out with it still going. Once the story reaches the level's next visit, that one is joined.</summary>
         [Test]
         public void AVisitLeftFromItsLastStep_IsFinished_OnceTheStoryRunsInALaterLevel()
         {
             StateTreeContextHost episode = Host("Episode", StateTreeContextKind.Episode, Story());
             episode.RestoreCursor("Hall", new StateTreeEpisodeCursor { node = "s1" });
             Assert.AreEqual("hall", episode.VisitToJoin("Hall"), "nothing after it begun: its last step still going");
-            StateTreeContextHost hall = Host("Hall", StateTreeContextKind.Level);
-            Assert.IsTrue(episode.JoinEpisode("Hall", hall));
-            Assert.AreEqual(1, Entered("s1"), "a quit mid-step, nothing after it begun: the step plays again");
-            Unload(hall);
-
-            episode.RestoreCursor("Hall", new StateTreeEpisodeCursor { node = "s1" });
             episode.RestoreCursor("Lobby", new StateTreeEpisodeCursor { node = "l1" });
             Assert.IsFalse(episode.Reached("hall2"), "the lobby still going");
-            hall = Host("Hall", StateTreeContextKind.Level);
+            StateTreeContextHost hall = Host("Hall", StateTreeContextKind.Level);
             Assert.IsTrue(episode.JoinEpisode("Hall", hall));
             Assert.AreEqual("hall", episode.episodeVisit, "back before the second visit: the first");
-            Assert.AreEqual(1, Entered("s1"), "its part done: it rests, its last step not given again");
+            Assert.AreEqual("s1", episode.activeNodeId, "on the step she left, as a quit mid-step plays it again");
             Unload(hall);
 
             episode.RestoreCursor("Lobby", new StateTreeEpisodeCursor { node = "l1", complete = true });
             Assert.AreEqual("hall2", episode.VisitToJoin("Hall"), "the lobby's part over: the hall's second visit");
+        }
+
+        /// <summary>root → lobby (Lobby: l1) · outside (Outside: o1) · hall (Hall: h1) · lobby2 (Lobby: m1): out the
+        /// back door, the outside's part done, back in the lobby while the hall still runs.</summary>
+        [Test]
+        public void AVisitLeftFromItsLastStep_Rests_OnceALevelAfterItIsFinished()
+        {
+            var tree = Junk(ScriptableObject.CreateInstance<StateTreeAsset>());
+            tree.root = Node("root");
+            Step("l1", Level("lobby", "Lobby", tree.root));
+            Step("o1", Level("outside", "Outside", tree.root));
+            Step("h1", Level("hall", "Hall", tree.root));
+            Step("m1", Level("lobby2", "Lobby", tree.root));
+            StateTreeContextHost episode = Host("Episode", StateTreeContextKind.Episode, tree);
+            episode.RestoreCursor("Lobby", new StateTreeEpisodeCursor { node = "l1" });
+            episode.RestoreCursor("Outside", new StateTreeEpisodeCursor { node = "o1" });
+
+            StateTreeContextHost lobby = Host("Lobby", StateTreeContextKind.Level);
+            Assert.IsTrue(episode.JoinEpisode("Lobby", lobby));
+            Assert.AreEqual(1, Entered("l1"), "the outside only begun: she walked out mid-step, it plays again");
+            Unload(lobby);
+
+            episode.RestoreCursor("Outside", new StateTreeEpisodeCursor { node = "o1", complete = true });
+            episode.RestoreCursor("Hall", new StateTreeEpisodeCursor { node = "h1" });
+            Assert.AreEqual("lobby", episode.VisitToJoin("Lobby"), "the hall still going: not at the lobby's second visit");
+            lobby = Host("Lobby", StateTreeContextKind.Level);
+            Assert.IsTrue(episode.JoinEpisode("Lobby", lobby));
+            Assert.AreEqual(1, Entered("l1"), "the outside done: the story went past that step, the lobby rests with no task");
+            Unload(lobby);
+
+            episode.RestoreCursor("Hall", new StateTreeEpisodeCursor { node = "h1", complete = true });
+            Assert.AreEqual("lobby2", episode.VisitToJoin("Lobby"), "the hall done: the lobby's second visit");
         }
 
         [Test]
