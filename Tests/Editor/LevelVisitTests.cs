@@ -135,6 +135,40 @@ namespace PowerOfFire.DrawToPlay.Tests
             Assert.AreEqual("hall2", episode.VisitToJoin("Hall"), "the lobby's part over: the hall's second visit");
         }
 
+        /// <summary>root → hall (Hall: s1) · third (Third: f1) · photo (Photo, a side trip: p1) · hall2 (Hall: t1) ·
+        /// lobby (Lobby: l1): the photo is stepped into from the hall's second visit. Wherever it stands, it neither
+        /// holds that visit back nor, once done, ends it.</summary>
+        [Test]
+        public void ASideTrip_IsOffTheStorysLine_WhereverItStands()
+        {
+            var tree = Junk(ScriptableObject.CreateInstance<StateTreeAsset>());
+            tree.root = Node("root");
+            Step("s1", Level("hall", "Hall", tree.root));
+            Step("f1", Level("third", "Third", tree.root));
+            StateTreeNodeAsset photo = Level("photo", "Photo", tree.root);
+            ((LevelVisitStubLevel)photo.tasks[0]).trip = true;
+            Step("p1", photo);
+            Step("t1", Level("hall2", "Hall", tree.root));
+            Step("l1", Level("lobby", "Lobby", tree.root));
+            Assert.IsTrue(LevelVisits.IsSideTrip(photo));
+            Assert.AreEqual("third", LevelVisits.LevelBefore(tree, "hall2"), "the photo before it is passed");
+            CollectionAssert.AreEqual(new[] { "hall2", "lobby" }, LevelVisits.LevelsAfter(tree, "third"));
+
+            StateTreeContextHost episode = Host("Episode", StateTreeContextKind.Episode, tree);
+            episode.RestoreCursor("Hall", new StateTreeEpisodeCursor { node = "s1", complete = true });
+            episode.RestoreCursor("Third", new StateTreeEpisodeCursor { node = "f1", complete = true });
+            Assert.IsTrue(episode.Reached("hall2"), "back from the third floor: the photo not begun does not hold the hall back");
+            Assert.AreEqual("hall2", episode.VisitToJoin("Hall"));
+
+            episode.RestoreCursor("Hall", new StateTreeEpisodeCursor { node = "t1" });
+            episode.RestoreCursor("Photo", new StateTreeEpisodeCursor { node = "p1", complete = true });
+            StateTreeContextHost hall = Host("Hall", StateTreeContextKind.Level);
+            Assert.IsTrue(episode.JoinEpisode("Hall", hall));
+            Assert.AreEqual("t1", episode.activeNodeId);
+            Assert.AreEqual(1, Entered("t1"), "the photo done is not the story past the hall's last step: it plays again");
+            Unload(hall);
+        }
+
         /// <summary>root → lobby (Lobby: l1) · outside (Outside: o1) · hall (Hall: h1) · lobby2 (Lobby: m1): out the
         /// back door, the outside's part done, back in the lobby while the hall still runs.</summary>
         [Test]

@@ -12,6 +12,14 @@ namespace PowerOfFire.DrawToPlay
         LevelObjectRegistry visitManifest { get; set; }
     }
 
+    /// <summary>A Level the story steps into from inside another visit (a photo she steps into) and comes back out of:
+    /// not on the story's line. The order of visits passes it — it is no visit's Level before, and finishing it is no
+    /// sign the story went past the visit it was stepped into from — so where it stands in the tree does not matter.</summary>
+    public interface IStateTreeSideTrip : IStateTreeLevel
+    {
+        bool sideTrip { get; }
+    }
+
     /// <summary>The visits of an episode tree: which Level nodes name a level, which one holds a node, and what each
     /// stands in the level.</summary>
     public static class LevelVisits
@@ -70,8 +78,8 @@ namespace PowerOfFire.DrawToPlay
             return episode != null && !string.IsNullOrEmpty(id) ? Find(episode.root, id, 0) : null;
         }
 
-        /// <summary>The Level node just before <paramref name="visitNode"/> in tree order — any level's — or empty for the
-        /// first.</summary>
+        /// <summary>The Level node just before <paramref name="visitNode"/> in tree order — any level's, side trips
+        /// passed — or empty for the first, and for a side trip.</summary>
         public static string LevelBefore(StateTreeAsset episode, string visitNode)
         {
             var levels = new List<string>();
@@ -81,7 +89,8 @@ namespace PowerOfFire.DrawToPlay
             return at > 0 ? levels[at - 1] : "";
         }
 
-        /// <summary>The Level nodes after <paramref name="visitNode"/> in tree order — any level's.</summary>
+        /// <summary>The Level nodes after <paramref name="visitNode"/> in tree order — any level's, side trips passed;
+        /// none for a side trip.</summary>
         public static List<string> LevelsAfter(StateTreeAsset episode, string visitNode)
         {
             var levels = new List<string>();
@@ -91,11 +100,23 @@ namespace PowerOfFire.DrawToPlay
             return at >= 0 ? levels.GetRange(at + 1, levels.Count - at - 1) : new List<string>();
         }
 
+        /// <summary>The node is a Level marked a side trip (<see cref="IStateTreeSideTrip"/>).</summary>
+        public static bool IsSideTrip(StateTreeNodeAsset node)
+        {
+            for (int i = 0; node != null && i < node.tasks.Count; i++)
+            {
+                if (node.tasks[i] is IStateTreeSideTrip trip)
+                    return trip.sideTrip;
+            }
+            return false;
+        }
+
+        // The story's line: side trips are off it.
         private static void Levels(StateTreeNodeAsset node, List<string> into, int depth)
         {
             if (node == null || depth > 64)
                 return;
-            if (LevelNameOf(node) != null)
+            if (LevelNameOf(node) != null && !IsSideTrip(node))
                 into.Add(node.nodeId);
             for (int i = 0; i < node.children.Count; i++)
                 Levels(node.children[i], into, depth + 1);

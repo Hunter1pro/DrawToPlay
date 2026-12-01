@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.45 - 2026-12-02
+- `IStateTreeSideTrip`: a Level marked a side trip (a photo she steps into from another visit) is off the story's line.
+  `LevelVisits.LevelBefore` / `LevelsAfter` pass it, so it neither holds back the visit after it in the tree nor, once
+  finished, makes the visit it was stepped into from rest at its last step. Where it stands in the tree no longer
+  matters. `LevelVisits.IsSideTrip` asks a node.
+
 ## 0.6.44 - 2026-11-30
 - `StateTreeContextHost.episodeResumedAt`: the step a join resumed still going, as she left it, until the run moves on;
   empty on a fresh start. A step waiting on something done just before she left (a portal pressed) tells its resume from
