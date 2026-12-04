@@ -232,6 +232,39 @@ namespace PowerOfFire.DrawToPlay.Editor
 
         /// <summary>A declaration's value here: the stored one for the field itself (shown even unticked), the
         /// effective one for a sibling it depends on.</summary>
+        /// <summary>A word its program binds into a key field is a KEY, picked as the step's inspector and the Level
+        /// Manifest's settings pick it (<see cref="StateTreeStepParameterInputs"/>) — never typed. Null for any other.</summary>
+        private static VisualElement KeyPick(SerializedProperty setProperty, SerializedProperty values,
+            GraphTaskParameter parameter, Func<int> indexOf, Picks picks)
+        {
+            if (parameter.kind != GraphTaskParameterKind.String || picks.owners == null || picks.owners.Count == 0
+                || !(picks.owners[0] is StateTreeAsset program))
+                return null;
+            FieldInfo field = StateTreeSchemaRules.BoundField(program, parameter.id);
+            var step = new StateTreeStepParameter { declaration = parameter, field = field };
+            if (!step.isKey)
+                return null;
+            int index = indexOf();
+            if (index >= 0)
+            {
+                SerializedProperty element = Element(values, index);
+                step.overrideRow = new GraphTaskParameterOverride
+                {
+                    id = parameter.id, name = parameter.name, enabled = true,
+                    stringValue = element.FindPropertyRelative("stringValue").stringValue,
+                    keyId = element.FindPropertyRelative("keyId")?.stringValue ?? string.Empty
+                };
+            }
+            var inputs = new StateTreeStepParameterInputs(program, null, null, program,
+                (_, text, number, entryId, keyId) =>
+                {
+                    Write(setProperty, values, parameter, indexOf, "stringValue", text ?? string.Empty);
+                    Write(setProperty, values, parameter, indexOf, "keyId", keyId ?? string.Empty);
+                    picks.refresh();
+                });
+            return inputs.Picker(step, null);
+        }
+
         private static (string text, string entryId) ValueOf(SerializedProperty values, GraphTaskParameter declaration,
             bool effective)
         {
@@ -277,6 +310,9 @@ namespace PowerOfFire.DrawToPlay.Editor
                 });
             if (picked != null)
                 return picked;
+            VisualElement key = KeyPick(setProperty, values, parameter, indexOf, picks);
+            if (key != null)
+                return key;
 
             switch (parameter.kind)
             {

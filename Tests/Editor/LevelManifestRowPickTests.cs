@@ -216,6 +216,37 @@ namespace PowerOfFire.DrawToPlay.Tests
             Assert.AreEqual("Pick the destination first", StateTreePickMenu.lastShown.empty);
         }
 
+        /// <summary>A word the row's tree binds into a key field is a key: picked from the keys the tree declares,
+        /// never typed, and the pick writes the key's name and its id.</summary>
+        [Test]
+        public void AParameterBoundIntoAKeyField_IsPickedAsAKey()
+        {
+            const string locked = "test.locked";
+            m_Tree.keys.Add(new StateTreeKeyDeclaration { id = "key.opened", name = "test.opened", kind = StateTreeKeyKind.String });
+            m_Tree.parameters.Add(new GraphTaskParameter { name = "lockedUntil", id = locked, kind = GraphTaskParameterKind.String });
+            var root = Junk(ScriptableObject.CreateInstance<StateTreeNodeAsset>());
+            root.nodeId = "root";
+            m_Tree.root = root;
+            root.tasks.Add(Junk(ScriptableObject.CreateInstance<PickStubTask>()));
+            root.bindings.Add(new StateTreeFieldBinding
+            {
+                targetKind = StateTreeFieldBinding.TargetKind.Task, targetIndex = 0,
+                fieldName = nameof(PickStubTask.key), parameterId = locked
+            });
+
+            VisualElement drawn = DrawPortal();
+            Assert.AreEqual(0, drawn.Query<TextField>().ToList().Count, "no parameter of the row is typed");
+            StateTreePickField key = Field(drawn, "Locked Until");
+            key.Open();
+            CollectionAssert.Contains(StateTreePickMenu.lastShown.items.Select(i => i.value), "test.opened",
+                "the keys the tree declares");
+            Choose(StateTreePickMenu.lastShown, "test.opened");
+
+            GraphTaskParameterOverride written = m_Hall.entries[0].parameters.values.Single(v => v.id == locked);
+            Assert.AreEqual("test.opened", written.stringValue);
+            Assert.AreEqual("key.opened", written.keyId, "the key's id: a rename does not strand it");
+        }
+
         // ---- helpers ------------------------------------------------------------------------
 
         private VisualElement DrawPortal()

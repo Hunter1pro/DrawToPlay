@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.46 - 2026-12-04
+- A row's parameters drawer (`GraphTaskParametersDrawer`) picks a String parameter its tree binds into a key field
+  (`StateTreeKeyField`) as a key — the tree's declared keys, its fact catalog — as the step inspector and the Level
+  Manifest's settings already did, instead of a text box. The pick writes the key's name and its id.
+
 ## 0.6.45 - 2026-12-02
 - `IStateTreeSideTrip`: a Level marked a side trip (a photo she steps into from another visit) is off the story's line.
   `LevelVisits.LevelBefore` / `LevelsAfter` pass it, so it neither holds back the visit after it in the tree nor, once
