@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.48 - 2026-12-11
+- `StateTreeExecutor.Leaves` injects nothing: the copy has no owner and runs nothing, so a leaver wanting a scope at run
+  time is asked with no `[InjectHost]` error.
+- `StateTreeMissionPath.Before(assumed)`: a question the way does not answer goes to the assumed branch for its route
+  key; the way's own answers still win.
+
 ## 0.6.47 - 2026-12-11
 - `IStateTreeLeaves` / `IStateTreeLeft`: a task or transition condition says what it leaves once its state is passed — a
   fact on a scope's board, or on the tree's own. `SetContextValueTask` and `SetBlackboardTask` say their write;

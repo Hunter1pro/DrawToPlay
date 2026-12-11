@@ -338,8 +338,8 @@ namespace PowerOfFire.DrawToPlay
             m_WarnedBindings = null;
         }
 
-        /// <summary>Set while <see cref="Leaves"/> prepares a copy with no owner: a key wired to a scope's declaration
-        /// resolves nowhere there, and its own text is what is asked.</summary>
+        /// <summary>Set while <see cref="Leaves"/> prepares a copy with no owner: nothing is injected, and a key wired to a
+        /// scope's declaration resolves nowhere there, so its own text is what is asked.</summary>
         private bool m_Quiet;
 
         [ThreadStatic] private static int s_LeavesDepth;
@@ -1640,8 +1640,10 @@ namespace PowerOfFire.DrawToPlay
                 return;
 
             // The lean capability wire: [InjectService] fields filled by the framework, no
-            // wrapper, no per-atom guard — see StateTreeServiceInjector.
-            StateTreeServiceInjector.Inject(target, owner);
+            // wrapper, no per-atom guard — see StateTreeServiceInjector. A copy asked what it leaves
+            // runs nothing and has no owner to inject from.
+            if (!m_Quiet)
+                StateTreeServiceInjector.Inject(target, owner);
 
             FieldInfo[] fields = target.GetType().GetFields(
                 BindingFlags.Public | BindingFlags.Instance);

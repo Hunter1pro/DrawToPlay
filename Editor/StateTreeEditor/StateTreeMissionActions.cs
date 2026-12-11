@@ -196,10 +196,19 @@ namespace PowerOfFire.DrawToPlay.Editor
         /// question on the way goes to the branch the way takes; one before it, to the branch an answer on the way
         /// names (the same route key: a Recall of a Talk), else to the answer it was already given, else its first.
         /// </summary>
-        public List<StateTreeMissionStep> Before()
+        public List<StateTreeMissionStep> Before() => Before(null);
+
+        /// <summary><see cref="Before()"/>, a question the way does not answer going to <paramref name="assumed"/>'s branch
+        /// for its route key, when it names one.</summary>
+        public List<StateTreeMissionStep> Before(IReadOnlyDictionary<string, int> assumed)
         {
             var steps = new List<StateTreeMissionStep>();
             var answers = new Dictionary<string, int>(StringComparer.Ordinal);
+            if (assumed != null)
+            {
+                foreach (KeyValuePair<string, int> answer in assumed)
+                    answers[answer.Key] = answer.Value;
+            }
             for (int i = 0; i < m_Nodes.Count - 1; i++)
             {
                 StateTreeSchemaKind kind = StateTreeSchemaRules.KindOf(schema, m_Nodes[i]);

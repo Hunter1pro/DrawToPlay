@@ -100,6 +100,20 @@ namespace PowerOfFire.DrawToPlay.Tests
             CollectionAssert.IsEmpty(left.said, "no answer assumed, not saved");
         }
 
+        /// <summary>Nothing runs, so nothing is injected: a leaver that wants a scope at run time is asked quietly.</summary>
+        [Test]
+        public void ALeaverThatInjectsAScope_IsAskedWithNoError()
+        {
+            StateTreeAsset film = Film();
+            film.root.children[2].tasks.Add(Make<LeavesNeedingALevel>());
+            var left = new Left();
+            StateTreeExecutor.Leaves(film, new List<GraphTaskParameterOverride>
+            {
+                new GraphTaskParameterOverride { id = "p.save", name = "save", enabled = true, floatValue = 1f }
+            }, left);
+            CollectionAssert.Contains(left.said, "Level needs=1");
+        }
+
         [Test]
         public void ARunSubTree_SaysWhatItsTreeLeaves()
         {
@@ -141,5 +155,13 @@ namespace PowerOfFire.DrawToPlay.Tests
                 return answer.HasValue && key == "chose";
             }
         }
+    }
+
+    /// <summary>A leaver that wants a level at run time.</summary>
+    public sealed class LeavesNeedingALevel : StateTreeTaskAsset, IStateTreeLeaves
+    {
+        [InjectHost(StateTreeContextKind.Level)] private StateTreeContextHost m_Level;
+
+        public void Leaves(IStateTreeLeft left) => left.Fact(StateTreeContextKind.Level, "needs", m_Level == null ? 1f : 0f);
     }
 }

@@ -491,6 +491,11 @@ namespace PowerOfFire.DrawToPlay.Tests
             CollectionAssert.AreEqual(new[] { n["a"], n["q1"], n["yes.walk"] }, toC.Select(s => s.node), "no answer on the way: the first branch");
             Assert.AreEqual(0, toC[1].branch);
             CollectionAssert.IsEmpty(StateTreeMissionPath.Of(tree, m_Schema, n["a"]).Before());
+
+            List<StateTreeMissionStep> assumed = StateTreeMissionPath.Of(tree, m_Schema, n["c"])
+                .Before(new Dictionary<string, int> { ["k"] = 1 });
+            CollectionAssert.AreEqual(new[] { n["a"], n["q1"], n["no.walk"] }, assumed.Select(s => s.node), "an assumed answer");
+            Assert.AreEqual(1, path.Before(new Dictionary<string, int> { ["k"] = 0 })[1].branch, "the way's own answer wins");
         }
 
         [Test]
