@@ -28,7 +28,7 @@ namespace PowerOfFire.DrawToPlay
     /// </summary>
     [CreateAssetMenu(menuName = "Draw To Play/AI/Tasks/Set Blackboard", fileName = "SetBlackboard")]
     [StateTreeCategory("Tasks/Blackboard", "Write a blackboard value")]
-    public sealed class SetBlackboardTask : StateTreeTaskAsset
+    public sealed class SetBlackboardTask : StateTreeTaskAsset, IStateTreeLeaves
     {
         public enum ValueKind
         {
@@ -73,6 +73,13 @@ namespace PowerOfFire.DrawToPlay
                     break;
             }
             return StateTreeStatus.Success;
+        }
+
+        /// <summary>The value on the tree's own board; a clear leaves nothing.</summary>
+        public void Leaves(IStateTreeLeft left)
+        {
+            if (!string.IsNullOrEmpty(key) && kind != ValueKind.Clear)
+                left.Board(key, kind == ValueKind.Float ? (object)floatValue : stringValue);
         }
     }
 }

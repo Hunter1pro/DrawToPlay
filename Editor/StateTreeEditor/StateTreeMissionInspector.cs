@@ -68,6 +68,7 @@ namespace PowerOfFire.DrawToPlay.Editor
             BuildHeader(kind);
             BuildOff();
             BuildActions();
+            BuildReadouts();
             BuildProblems(node);
             if (kind.isTemplate)
                 BuildParameters(kind);
@@ -212,6 +213,22 @@ namespace PowerOfFire.DrawToPlay.Editor
                 row.Add(button);
             }
             m_Root.Add(row);
+        }
+
+        /// <summary>The game's read-only lines on this node; a heading over "(nothing)" when it has none.</summary>
+        private void BuildReadouts()
+        {
+            foreach ((string heading, List<string> lines) in StateTreeMissionActions.Readouts(StateTreeMissionPath.Of(m_Tree, m_Schema, m_Node)))
+            {
+                var box = new VisualElement();
+                box.AddToClassList("dtp-mission-readout");
+                box.Add(Section(heading));
+                if (lines.Count == 0)
+                    box.Add(Note("(nothing)"));
+                foreach (string line in lines)
+                    box.Add(Note(line));
+                m_Root.Add(box);
+            }
         }
 
         private void BuildProblems(StateTreeNodeAsset node)

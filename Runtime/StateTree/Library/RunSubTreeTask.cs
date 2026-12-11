@@ -59,7 +59,7 @@ namespace PowerOfFire.DrawToPlay
     /// </summary>
     [CreateAssetMenu(menuName = "Draw To Play/AI/Tasks/Run Sub Tree", fileName = "RunSubTree")]
     [StateTreeCategory("Tasks/Composite", "Run another state tree as this task")]
-    public sealed class RunSubTreeTask : StateTreeTaskAsset
+    public sealed class RunSubTreeTask : StateTreeTaskAsset, IStateTreeLeaves
     {
         /// <summary>domainContext key holding the current nesting depth. Underscore-prefixed so
         /// it can never collide with authored domain keys.</summary>
@@ -377,5 +377,8 @@ namespace PowerOfFire.DrawToPlay
             }
             return false;
         }
+
+        /// <summary>What a run of the sub-tree with this call's values leaves (<see cref="StateTreeExecutor.Leaves"/>).</summary>
+        public void Leaves(IStateTreeLeft left) => StateTreeExecutor.Leaves(subTree, overrides, left);
     }
 }

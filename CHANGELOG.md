@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.47 - 2026-12-11
+- `IStateTreeLeaves` / `IStateTreeLeft`: a task or transition condition says what it leaves once its state is passed — a
+  fact on a scope's board, or on the tree's own. `SetContextValueTask` and `SetBlackboardTask` say their write;
+  `RunSubTreeTask` says what its tree leaves.
+- `StateTreeExecutor.Leaves(tree, overrides, left)`: what a run of a tree leaves, nothing run. The tree is prepared as a
+  start prepares it (a deep copy, the call's values in their bound fields, keys and rows resolved), and every leaver of
+  every state a run may reach, and of every way it may take, is asked. A way the call's parameters decide (a
+  `BlackboardCompareCondition` on a parameter) is taken or not as it would be; a value read off the board on entry is
+  the sink's `Assumed` answer, and unsaid its reader says nothing.
+- `IStateTreeMissionReadout`: a game's read-only lines on a mission node, drawn under its buttons in the Mission
+  inspector (`StateTreeMissionActions.Register` / `Readouts`).
+
 ## 0.6.46 - 2026-12-04
 - A row's parameters drawer (`GraphTaskParametersDrawer`) picks a String parameter its tree binds into a key field
   (`StateTreeKeyField`) as a key — the tree's declared keys, its fact catalog — as the step inspector and the Level

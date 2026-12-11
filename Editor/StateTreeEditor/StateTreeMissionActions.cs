@@ -33,11 +33,45 @@ namespace PowerOfFire.DrawToPlay.Editor
         void Run(StateTreeMissionPath at);
     }
 
+    /// <summary>A game's read-only lines on a mission node — what a zone leaves once done. Drawn under the buttons, built
+    /// with the inspector (never per repaint).</summary>
+    public interface IStateTreeMissionReadout
+    {
+        /// <summary>False: nothing on this node. True: <paramref name="lines"/> under <paramref name="heading"/>, none
+        /// meaning "nothing".</summary>
+        bool Reads(StateTreeMissionPath at, out string heading, List<string> lines);
+    }
+
     /// <summary>The actions a game registered, from an <c>[InitializeOnLoad]</c> class of its own (a domain reload
     /// clears them, and the game's class registers again).</summary>
     public static class StateTreeMissionActions
     {
         private static readonly List<IStateTreeMissionAction> s_Actions = new List<IStateTreeMissionAction>();
+
+        private static readonly List<IStateTreeMissionReadout> s_Readouts = new List<IStateTreeMissionReadout>();
+
+        public static void Register(IStateTreeMissionReadout readout)
+        {
+            if (readout != null && !s_Readouts.Contains(readout))
+                s_Readouts.Add(readout);
+        }
+
+        public static void Unregister(IStateTreeMissionReadout readout) => s_Readouts.Remove(readout);
+
+        /// <summary>The read-outs on <paramref name="at"/>, in the order they were registered.</summary>
+        public static List<(string heading, List<string> lines)> Readouts(StateTreeMissionPath at)
+        {
+            var read = new List<(string, List<string>)>();
+            if (at == null)
+                return read;
+            foreach (IStateTreeMissionReadout readout in s_Readouts)
+            {
+                var lines = new List<string>();
+                if (readout.Reads(at, out string heading, lines))
+                    read.Add((heading, lines));
+            }
+            return read;
+        }
 
         public static void Register(IStateTreeMissionAction action)
         {

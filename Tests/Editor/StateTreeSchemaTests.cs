@@ -534,6 +534,44 @@ namespace PowerOfFire.DrawToPlay.Tests
             }
         }
 
+        [Test]
+        public void TheMissionInspector_ShowsAGamesReadout_OnlyWhereItReads()
+        {
+            StateTreeAsset tree = Questions(out Dictionary<string, StateTreeNodeAsset> n);
+            var root = new ScrollView();
+            var inspector = new StateTreeMissionInspector(root, null, null, null, null);
+            var readout = new StubReadout { kind = "walk" };
+            StateTreeMissionActions.Register(readout);
+            try
+            {
+                inspector.Rebuild(tree, m_Schema, n["target"], null);
+                VisualElement box = root.Query(className: "dtp-mission-readout").ToList().Single();
+                CollectionAssert.AreEqual(new[] { "Leaves", "a=1", "b=2" }, box.Query<Label>().ToList().Select(l => l.text));
+
+                inspector.Rebuild(tree, m_Schema, n["level"], null);
+                Assert.IsEmpty(root.Query(className: "dtp-mission-readout").ToList(), "not offered here: nothing drawn");
+            }
+            finally
+            {
+                StateTreeMissionActions.Unregister(readout);
+            }
+        }
+
+        private sealed class StubReadout : IStateTreeMissionReadout
+        {
+            public string kind;
+
+            public bool Reads(StateTreeMissionPath at, out string heading, List<string> lines)
+            {
+                heading = "Leaves";
+                if (at.node.roleKind != kind)
+                    return false;
+                lines.Add("a=1");
+                lines.Add("b=2");
+                return true;
+            }
+        }
+
         // ---- helpers ----------------------------------------------------------------------
 
         /// <summary>A reusable tree with one String parameter bound into a [PlacementId] field.</summary>

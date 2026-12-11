@@ -21,7 +21,7 @@ namespace PowerOfFire.DrawToPlay
     [CreateAssetMenu(menuName = "Draw To Play/AI/Tasks/Set Context Value",
         fileName = "SetContextValue")]
     [StateTreeCategory("Tasks/Context", "Write a value on a context scope (Root/Level/Player)")]
-    public sealed class SetContextValueTask : StateTreeTaskAsset
+    public sealed class SetContextValueTask : StateTreeTaskAsset, IStateTreeLeaves
     {
         public StateTreeContextKind scope = StateTreeContextKind.Root;
 
@@ -79,6 +79,13 @@ namespace PowerOfFire.DrawToPlay
                     break;
             }
             return StateTreeStatus.Success;
+        }
+
+        /// <summary>The value on its scope; a clear leaves nothing.</summary>
+        public void Leaves(IStateTreeLeft left)
+        {
+            if (!string.IsNullOrEmpty(key) && kind != SetBlackboardTask.ValueKind.Clear)
+                left.Fact(scope, key, kind == SetBlackboardTask.ValueKind.Float ? (object)floatValue : stringValue);
         }
     }
 }

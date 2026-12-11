@@ -338,6 +338,157 @@ namespace PowerOfFire.DrawToPlay
             m_WarnedBindings = null;
         }
 
+        /// <summary>Set while <see cref="Leaves"/> prepares a copy with no owner: a key wired to a scope's declaration
+        /// resolves nowhere there, and its own text is what is asked.</summary>
+        private bool m_Quiet;
+
+        [ThreadStatic] private static int s_LeavesDepth;
+
+        /// <summary>
+        /// WHAT A RUN OF <paramref name="tree"/> LEAVES, nothing run: the tree prepared as <see cref="StartTree()"/>
+        /// prepares it — a deep copy, <paramref name="overrides"/> written into their bound fields, keys and rows
+        /// resolved — and every <see cref="IStateTreeLeaves"/> task of every state a run from its entry may reach, and
+        /// condition of every way it may take, told what it leaves. A way the call alone decides — a
+        /// <see cref="BlackboardCompareCondition"/> on one of the tree's parameters — is taken or not as it would be; any
+        /// other way may be taken, and so may the ones after it. A value a state reads off the board on entry is what
+        /// <see cref="IStateTreeLeft.Assumed"/> says; unsaid, the task or condition reading it says nothing. A pass-through
+        /// row (<see cref="GraphTaskParameterOverride.sourceParameterId"/>) has no caller here and reads its own value.
+        /// </summary>
+        public static void Leaves(StateTreeAsset tree, List<GraphTaskParameterOverride> overrides, IStateTreeLeft left)
+        {
+            if (tree == null || tree.root == null || left == null || s_LeavesDepth >= RunSubTreeTask.maxDepth)
+                return;
+            var executor = new StateTreeExecutor
+            {
+                data = tree,
+                parameterOverrides = overrides,
+                context = new StateTreeContext(),
+                logLabel = "Leaves of " + tree.name,
+                logContext = tree,
+                m_Quiet = true
+            };
+            s_LeavesDepth++;
+            try
+            {
+                executor.m_ActiveData = tree.DeepCopy();
+                executor.BuildIndex(executor.m_ActiveData.root);
+                executor.BuildParameterScope();
+                executor.ApplyBindings(executor.m_ActiveData.root, 0);
+                executor.ResolveKeyFields(executor.m_ActiveData.root, 0);
+                executor.ResolveEntryRefs(executor.m_ActiveData.root, 0);
+                executor.WalkLeaves(left);
+            }
+            finally
+            {
+                s_LeavesDepth--;
+                StateTreeAsset.DestroyCopy(executor.m_ActiveData);
+                executor.m_ActiveData = null;
+                executor.m_ParamScope = null;
+                executor.m_NodeIndex.Clear();
+                executor.m_ParentIndex.Clear();
+            }
+        }
+
+        private void WalkLeaves(IStateTreeLeft left)
+        {
+            var reached = new HashSet<StateTreeNodeAsset>();
+            var queue = new Queue<StateTreeNodeAsset>();
+            var unsaid = new HashSet<UnityEngine.Object>();
+            void Reach(StateTreeNodeAsset node)
+            {
+                node = node != null ? EntryOf(node) : null;
+                if (node != null && !node.disabled && reached.Add(node))
+                    queue.Enqueue(node);
+            }
+
+            Reach(m_ActiveData.root);
+            while (queue.Count > 0)
+            {
+                StateTreeNodeAsset node = queue.Dequeue();
+                unsaid.Clear();
+                AssumeEntryBindings(node, left, unsaid);
+                for (int i = 0; i < node.tasks.Count; i++)
+                {
+                    if (node.tasks[i] is IStateTreeLeaves task && !unsaid.Contains(node.tasks[i]))
+                        task.Leaves(left);
+                }
+                bool gone = false;
+                for (int i = 0; i < node.transitions.Count && !gone; i++)
+                {
+                    StateTreeTransition transition = node.transitions[i];
+                    if (transition == null)
+                        continue;
+                    m_NodeIndex.TryGetValue(transition.targetNodeId ?? "", out StateTreeNodeAsset target);
+                    StateTreeConditionAsset condition = transition.condition;
+                    if (condition == null)
+                    {
+                        Reach(target);
+                        gone = true;
+                        continue;
+                    }
+                    if (Judged(condition, out bool holds))
+                    {
+                        if (holds)
+                        {
+                            Reach(target);
+                            gone = true;
+                        }
+                        continue;
+                    }
+                    if (condition is IStateTreeLeaves way && !unsaid.Contains(condition))
+                        way.Leaves(left);
+                    Reach(target);
+                }
+                if (!gone && node.completionFlow == StateTreeCompletionFlow.NextSibling)
+                    Reach(NextSiblingOf(node));
+            }
+        }
+
+        private StateTreeNodeAsset NextSiblingOf(StateTreeNodeAsset node)
+        {
+            StateTreeNodeAsset parent = ParentOf(node);
+            if (parent == null)
+                return null;
+            int at = parent.children.IndexOf(node);
+            return at >= 0 && at + 1 < parent.children.Count ? parent.children[at + 1] : null;
+        }
+
+        /// <summary>A way the call's parameters alone decide.</summary>
+        private bool Judged(StateTreeConditionAsset condition, out bool holds)
+        {
+            holds = false;
+            if (!(condition is BlackboardCompareCondition compare) || m_ParamScope == null)
+                return false;
+            string key = compare.key;
+            foreach (GraphTaskParameter parameter in m_ParamScope.Values)
+            {
+                if (parameter != null && parameter.name == key)
+                {
+                    holds = compare.Evaluate(context);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void AssumeEntryBindings(StateTreeNodeAsset node, IStateTreeLeft left, HashSet<UnityEngine.Object> unsaid)
+        {
+            for (int i = 0; node.bindings != null && i < node.bindings.Count; i++)
+            {
+                StateTreeFieldBinding binding = node.bindings[i];
+                if (binding == null || binding.sourceKind != StateTreeFieldBinding.SourceKind.BlackboardKey)
+                    continue;
+                UnityEngine.Object target = BindingTarget(node, binding);
+                FieldInfo field = target != null && !string.IsNullOrEmpty(binding.fieldName)
+                    ? Field(target.GetType(), binding.fieldName)
+                    : null;
+                if (field == null)
+                    continue;
+                if (!left.Assumed(binding.blackboardKey, out object value) || !TryWriteBoxed(field, target, value))
+                    unsaid.Add(target);
+            }
+        }
+
         /// <summary>One tick — the _process body, callable headless.</summary>
         public void TickTree(float deltaTime)
         {
@@ -1423,6 +1574,8 @@ namespace PowerOfFire.DrawToPlay
                     continue;
                 }
 
+                if (m_Quiet)
+                    continue;
                 Debug.LogError(logLabel + ": key field '" + fields[i].Name + "' on state '"
                     + nodeId + "' resolves no declaration (id '" + key.keyId
                     + "', neither a key nor a parameter) — the field's own text runs.",
