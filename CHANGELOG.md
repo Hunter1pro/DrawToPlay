@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.49 - 2026-12-17
+- `LevelPresetTests`: an owned setting is drawn by any of the row's sections, not only the first, so a project's own
+  section on every row leaves the test intact.
+
 ## 0.6.48 - 2026-12-11
 - `StateTreeExecutor.Leaves` injects nothing: the copy has no owner and runs nothing, so a leaver wanting a scope at run
   time is asked with no `[InjectHost]` error.

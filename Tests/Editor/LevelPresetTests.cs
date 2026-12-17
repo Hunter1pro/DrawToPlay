@@ -367,7 +367,10 @@ namespace PowerOfFire.DrawToPlay.Tests
 
                 List<FloatField> reach = root.Query<FloatField>().ToList().Where(field => field.label == "Reach").ToList();
                 Assert.AreEqual(1, reach.Count, "drawn once");
-                Assert.IsTrue(root.Q(className: LevelManifestWindow.RowSectionClass).Contains(reach[0]), "by the section");
+                // A project may register sections of its own for every row: the field is the section's when any
+                // of the row's sections holds it, not only the first.
+                Assert.IsTrue(root.Query(className: LevelManifestWindow.RowSectionClass).ToList().Any(drawn => drawn.Contains(reach[0])),
+                    "by the section");
             }
             finally
             {
