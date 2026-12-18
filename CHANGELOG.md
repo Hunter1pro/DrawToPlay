@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.51 - 2026-12-18
+- A begun side trip holds the visits after it until it is over: `Reached(visit)` is false while a side trip before the
+  visit in tree order, at any depth and not one the visit stands inside, has a cursor and is not finished (over, or a
+  later visit of its level begun). One never begun holds nothing; finishing one still ends no visit.
+  `LevelVisits.SideTripsBefore`, `StateTreeContextHost.HeldBy`.
+
 ## 0.6.50 - 2026-12-18
 - A derived Bool parameter is written as its number: a context's `bool` field derives `1`/`0`, which is what a Bool binds
   from, beside its text. `StateTreeSchemaRules.DerivedNumber`.

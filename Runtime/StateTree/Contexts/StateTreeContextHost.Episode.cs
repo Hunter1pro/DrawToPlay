@@ -217,12 +217,15 @@ namespace PowerOfFire.DrawToPlay
             return visits[visits.Count - 1];
         }
 
-        /// <summary>Whether the story has reached the visit <paramref name="visit"/>: the Level node before it in the
+        /// <summary>Whether the story has reached the visit <paramref name="visit"/>: no side trip before it holds it
+        /// (<see cref="HeldBy"/>), and the Level node before it in the
         /// tree is finished — over, or a later visit of its level begun — one never begun with nothing switched on is
         /// passed to the one before it. Only what this session knows of the other levels counts: a game puts every
         /// level's saved cursor back (<see cref="RestoreCursor"/>) before its first level is born.</summary>
         public bool Reached(string visit)
         {
+            if (!string.IsNullOrEmpty(HeldBy(visit)))
+                return false;
             string before = LevelVisits.LevelBefore(tree, visit);
             for (int guard = 0; !string.IsNullOrEmpty(before) && guard < 64; guard++)
             {
@@ -236,6 +239,20 @@ namespace PowerOfFire.DrawToPlay
                 before = LevelVisits.LevelBefore(tree, before);
             }
             return true;
+        }
+
+        /// <summary>The first side trip before <paramref name="visit"/> in tree order (<see cref="LevelVisits.SideTripsBefore"/>)
+        /// that is begun and not finished — finished as a visit on the line is, or a later visit of its level begun —
+        /// which holds the visit back; empty when none does. One never begun holds nothing.</summary>
+        public string HeldBy(string visit)
+        {
+            foreach (string trip in LevelVisits.SideTripsBefore(tree, visit))
+            {
+                StateTreeEpisodeCursor at = CursorOfVisit(trip);
+                if (!at.isEmpty && !Finished(trip, at) && !LaterVisitBegun(trip))
+                    return trip;
+            }
+            return "";
         }
 
         /// <summary>A visit's part is over at <paramref name="at"/>, or she left it from its end.</summary>

@@ -201,6 +201,94 @@ namespace PowerOfFire.DrawToPlay.Tests
             Assert.AreEqual("lobby2", episode.VisitToJoin("Lobby"), "the hall done: the lobby's second visit");
         }
 
+        /// <summary>root → hall (Hall: a1) · roof (Roof, a side trip: r1, r2) · hall2 (Hall: b1): the roof is entered
+        /// from the hall's last step. Begun and not over it holds the hall's second visit back; never begun, or over,
+        /// it holds nothing.</summary>
+        [Test]
+        public void ABegunSideTrip_HoldsTheVisitsAfterIt_UntilItIsOver()
+        {
+            var tree = Junk(ScriptableObject.CreateInstance<StateTreeAsset>());
+            tree.root = Node("root");
+            Step("a1", Level("hall", "Hall", tree.root));
+            StateTreeNodeAsset roof = Trip("roof", "Roof", tree.root);
+            Step("r1", roof);
+            Step("r2", roof);
+            Step("b1", Level("hall2", "Hall", tree.root));
+            CollectionAssert.AreEqual(new[] { "roof" }, LevelVisits.SideTripsBefore(tree, "hall2"));
+
+            StateTreeContextHost episode = Host("Episode", StateTreeContextKind.Episode, tree);
+            episode.RestoreCursor("Hall", new StateTreeEpisodeCursor { node = "a1", complete = true });
+            Assert.IsTrue(episode.Reached("hall2"), "the roof never begun holds nothing");
+            Assert.AreEqual("", episode.HeldBy("hall2"));
+
+            episode.RestoreCursor("Roof", new StateTreeEpisodeCursor { node = "r1" });
+            Assert.IsFalse(episode.Reached("hall2"), "back down with the roof begun: the hall's second visit waits");
+            Assert.AreEqual("roof", episode.HeldBy("hall2"));
+            Assert.AreEqual("hall", episode.VisitToJoin("Hall"), "the hall stays on its first visit");
+
+            episode.RestoreCursor("Roof", new StateTreeEpisodeCursor { node = "r1", complete = true });
+            Assert.AreEqual("roof", episode.HeldBy("hall2"), "r2 still to come");
+
+            episode.RestoreCursor("Roof", new StateTreeEpisodeCursor { node = "r2", complete = true });
+            Assert.AreEqual("", episode.HeldBy("hall2"));
+            Assert.IsTrue(episode.Reached("hall2"), "the roof over: the story goes on");
+            Assert.AreEqual("hall2", episode.VisitToJoin("Hall"));
+        }
+
+        /// <summary>root → hall (Hall: a1) · hall2 (Hall: b1) · photo (Photo, a side trip: p1): a side trip after a
+        /// visit never holds it.</summary>
+        [Test]
+        public void ASideTripAfterAVisit_NeverHoldsIt()
+        {
+            var tree = Junk(ScriptableObject.CreateInstance<StateTreeAsset>());
+            tree.root = Node("root");
+            Step("a1", Level("hall", "Hall", tree.root));
+            Step("b1", Level("hall2", "Hall", tree.root));
+            Step("p1", Trip("photo", "Photo", tree.root));
+            CollectionAssert.IsEmpty(LevelVisits.SideTripsBefore(tree, "hall2"));
+
+            StateTreeContextHost episode = Host("Episode", StateTreeContextKind.Episode, tree);
+            episode.RestoreCursor("Hall", new StateTreeEpisodeCursor { node = "a1", complete = true });
+            episode.RestoreCursor("Photo", new StateTreeEpisodeCursor { node = "p1" });
+            Assert.AreEqual("", episode.HeldBy("hall2"));
+            Assert.IsTrue(episode.Reached("hall2"));
+        }
+
+        /// <summary>root → hall (Hall: a1, photo (Photo, a side trip: inner (Inner, a side trip: i1), p1)) · stair
+        /// (Stair, a side trip: s1) · lobby (Lobby: l1): side trips at any depth before a visit hold it, the first begun
+        /// and not over is the one that holds; a side trip a visit stands inside never holds it.</summary>
+        [Test]
+        public void SideTripsBefore_AtAnyDepth_TheFirstBegunAndNotOverHolds_NoneHoldsWhatIsInsideIt()
+        {
+            var tree = Junk(ScriptableObject.CreateInstance<StateTreeAsset>());
+            tree.root = Node("root");
+            StateTreeNodeAsset hall = Level("hall", "Hall", tree.root);
+            Step("a1", hall);
+            StateTreeNodeAsset photo = Trip("photo", "Photo", hall);
+            Step("i1", Trip("inner", "Inner", photo));
+            Step("p1", photo);
+            Step("s1", Trip("stair", "Stair", tree.root));
+            Step("l1", Level("lobby", "Lobby", tree.root));
+            CollectionAssert.AreEqual(new[] { "photo", "inner", "stair" }, LevelVisits.SideTripsBefore(tree, "lobby"));
+            CollectionAssert.IsEmpty(LevelVisits.SideTripsBefore(tree, "inner"), "inside the photo: the photo is passed");
+            CollectionAssert.AreEqual(new[] { "photo", "inner" }, LevelVisits.SideTripsBefore(tree, "stair"));
+
+            StateTreeContextHost episode = Host("Episode", StateTreeContextKind.Episode, tree);
+            episode.RestoreCursor("Photo", new StateTreeEpisodeCursor { node = "p1" });
+            episode.RestoreCursor("Stair", new StateTreeEpisodeCursor { node = "s1" });
+            Assert.AreEqual("photo", episode.HeldBy("lobby"), "the first in tree order");
+            Assert.AreEqual("photo", episode.HeldBy("stair"), "a side trip is held like any visit after it");
+            Assert.AreEqual("", episode.HeldBy("inner"));
+
+            episode.RestoreCursor("Photo", new StateTreeEpisodeCursor { node = "p1", complete = true });
+            episode.RestoreCursor("Inner", new StateTreeEpisodeCursor { node = "i1", complete = true });
+            Assert.AreEqual("stair", episode.HeldBy("lobby"), "the photo and the inner over: the stair still begun");
+            Assert.IsFalse(episode.Reached("lobby"));
+
+            episode.RestoreCursor("Stair", new StateTreeEpisodeCursor { node = "s1", complete = true });
+            Assert.AreEqual("", episode.HeldBy("lobby"));
+        }
+
         [Test]
         public void AVisitLeftBeforeItsLastStep_IsNotFinished_ByALaterLevel()
         {
@@ -744,6 +832,13 @@ namespace PowerOfFire.DrawToPlay.Tests
             context.blocking = false;
             node.tasks.Add(context);
             node.completionFlow = StateTreeCompletionFlow.NextSibling;
+            return node;
+        }
+
+        private StateTreeNodeAsset Trip(string id, string level, StateTreeNodeAsset parent)
+        {
+            StateTreeNodeAsset node = Level(id, level, parent);
+            ((LevelVisitStubLevel)node.tasks[0]).trip = true;
             return node;
         }
 

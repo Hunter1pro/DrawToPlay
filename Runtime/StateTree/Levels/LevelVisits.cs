@@ -14,7 +14,8 @@ namespace PowerOfFire.DrawToPlay
 
     /// <summary>A Level the story steps into from inside another visit (a photo she steps into) and comes back out of:
     /// not on the story's line. The order of visits passes it — it is no visit's Level before, and finishing it is no
-    /// sign the story went past the visit it was stepped into from — so where it stands in the tree does not matter.</summary>
+    /// sign the story went past the visit it was stepped into from. Never begun it holds nothing back; begun and not
+    /// over it holds every visit after it in tree order (<see cref="LevelVisits.SideTripsBefore"/>).</summary>
     public interface IStateTreeSideTrip : IStateTreeLevel
     {
         bool sideTrip { get; }
@@ -107,6 +108,36 @@ namespace PowerOfFire.DrawToPlay
             {
                 if (node.tasks[i] is IStateTreeSideTrip trip)
                     return trip.sideTrip;
+            }
+            return false;
+        }
+
+        /// <summary>The side trips standing before <paramref name="visitNode"/> in tree order, at any depth, in tree
+        /// order — those holding it (it is inside them) passed. None when the node is not in the tree.</summary>
+        public static List<string> SideTripsBefore(StateTreeAsset episode, string visitNode)
+        {
+            var trips = new List<string>();
+            var path = new List<StateTreeNodeAsset>();
+            if (episode == null || string.IsNullOrEmpty(visitNode) || !PathTo(episode.root, visitNode, path, 0))
+                return trips;
+            TripsBefore(episode.root, visitNode, trips, 0);
+            foreach (StateTreeNodeAsset holding in path)
+                trips.Remove(holding.nodeId);
+            return trips;
+        }
+
+        private static bool TripsBefore(StateTreeNodeAsset node, string stop, List<string> into, int depth)
+        {
+            if (node == null || depth > 64)
+                return false;
+            if (node.nodeId == stop)
+                return true;
+            if (LevelNameOf(node) != null && IsSideTrip(node))
+                into.Add(node.nodeId);
+            for (int i = 0; i < node.children.Count; i++)
+            {
+                if (TripsBefore(node.children[i], stop, into, depth + 1))
+                    return true;
             }
             return false;
         }
