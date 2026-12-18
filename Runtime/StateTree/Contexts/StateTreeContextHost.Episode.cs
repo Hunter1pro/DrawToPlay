@@ -243,13 +243,15 @@ namespace PowerOfFire.DrawToPlay
 
         /// <summary>The first side trip before <paramref name="visit"/> in tree order (<see cref="LevelVisits.SideTripsBefore"/>)
         /// that is begun and not finished — finished as a visit on the line is, or a later visit of its level begun —
-        /// which holds the visit back; empty when none does. One never begun holds nothing.</summary>
+        /// which holds the visit back; empty when none does. Begun: it has a cursor, or the step that sends her into it
+        /// is done (<see cref="IStateTreeSideTripEntry"/>). One never begun holds nothing.</summary>
         public string HeldBy(string visit)
         {
             foreach (string trip in LevelVisits.SideTripsBefore(tree, visit))
             {
                 StateTreeEpisodeCursor at = CursorOfVisit(trip);
-                if (!at.isEmpty && !Finished(trip, at) && !LaterVisitBegun(trip))
+                bool begun = !at.isEmpty || LevelVisits.SentIn(LevelVisits.Node(tree, trip), this);
+                if (begun && !Finished(trip, at) && !LaterVisitBegun(trip))
                     return trip;
             }
             return "";

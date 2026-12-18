@@ -235,6 +235,34 @@ namespace PowerOfFire.DrawToPlay.Tests
             Assert.AreEqual("hall2", episode.VisitToJoin("Hall"));
         }
 
+        /// <summary>root → hall (Hall: a1) · roof (Roof, a side trip sent into by a1: r1) · hall2 (Hall: b1): a1 done and
+        /// the roof not stepped into yet, it is begun — it holds the hall's second visit; over, it holds nothing.</summary>
+        [Test]
+        public void ASideTripSentIntoByAStep_IsBegunOnceThatStepIsDone()
+        {
+            var tree = Junk(ScriptableObject.CreateInstance<StateTreeAsset>());
+            tree.root = Node("root");
+            Step("a1", Level("hall", "Hall", tree.root));
+            StateTreeNodeAsset roof = Trip("roof", "Roof", tree.root);
+            ((LevelVisitStubLevel)roof.tasks[0]).sentIn = host => host.CursorOfVisit("hall").node == "a1"
+                && host.CursorOfVisit("hall").complete;
+            Step("r1", roof);
+            Step("b1", Level("hall2", "Hall", tree.root));
+
+            StateTreeContextHost episode = Host("Episode", StateTreeContextKind.Episode, tree);
+            episode.RestoreCursor("Hall", new StateTreeEpisodeCursor { node = "a1" });
+            Assert.AreEqual("", episode.HeldBy("hall2"), "a1 not done: the roof not begun");
+
+            episode.RestoreCursor("Hall", new StateTreeEpisodeCursor { node = "a1", complete = true });
+            Assert.AreEqual("roof", episode.HeldBy("hall2"), "a1 done, the roof not entered: begun");
+            Assert.IsFalse(episode.Reached("hall2"));
+            Assert.AreEqual("hall", episode.VisitToJoin("Hall"), "back in the hall the first visit rests");
+
+            episode.RestoreCursor("Roof", new StateTreeEpisodeCursor { node = "r1", complete = true });
+            Assert.AreEqual("", episode.HeldBy("hall2"));
+            Assert.IsTrue(episode.Reached("hall2"), "the roof over: the story goes on");
+        }
+
         /// <summary>root → hall (Hall: a1) · hall2 (Hall: b1) · photo (Photo, a side trip: p1): a side trip after a
         /// visit never holds it.</summary>
         [Test]

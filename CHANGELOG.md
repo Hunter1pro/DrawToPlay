@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.52 - 2026-12-18
+- A side trip a step sends her into is begun once that step is done, before she steps in: a Level task that is an
+  `IStateTreeSideTripEntry` answers `SentIn(episode)`, and `HeldBy` counts it begun as it would a cursor — the lift up to
+  the roof done, the roof holds the visits after it while she is still on the floor below. `LevelVisits.SentIn`.
+
 ## 0.6.51 - 2026-12-18
 - A begun side trip holds the visits after it until it is over: `Reached(visit)` is false while a side trip before the
   visit in tree order, at any depth and not one the visit stands inside, has a cursor and is not finished (over, or a

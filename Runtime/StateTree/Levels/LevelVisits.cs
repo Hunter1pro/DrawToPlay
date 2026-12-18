@@ -21,6 +21,15 @@ namespace PowerOfFire.DrawToPlay
         bool sideTrip { get; }
     }
 
+    /// <summary>A side trip a step sends her into (the lift up to the roof): begun once that step is done, before she
+    /// has stepped in — from then it holds the visits after it like one she is in. Which step, and what done means, is
+    /// the game's.</summary>
+    public interface IStateTreeSideTripEntry : IStateTreeSideTrip
+    {
+        /// <summary>The step that sends her into it is done, by <paramref name="episode"/>'s cursors. None named: false.</summary>
+        bool SentIn(StateTreeContextHost episode);
+    }
+
     /// <summary>The visits of an episode tree: which Level nodes name a level, which one holds a node, and what each
     /// stands in the level.</summary>
     public static class LevelVisits
@@ -108,6 +117,18 @@ namespace PowerOfFire.DrawToPlay
             {
                 if (node.tasks[i] is IStateTreeSideTrip trip)
                     return trip.sideTrip;
+            }
+            return false;
+        }
+
+        /// <summary>The side trip <paramref name="node"/> names a step that sends her into it, and that step is done
+        /// (<see cref="IStateTreeSideTripEntry"/>).</summary>
+        public static bool SentIn(StateTreeNodeAsset node, StateTreeContextHost episode)
+        {
+            for (int i = 0; node != null && i < node.tasks.Count; i++)
+            {
+                if (node.tasks[i] is IStateTreeSideTripEntry entry)
+                    return entry.SentIn(episode);
             }
             return false;
         }
