@@ -744,6 +744,11 @@ namespace PowerOfFire.DrawToPlay.Editor
             }
         }
 
+        /// <summary>A Bool parameter derived from a <c>bool</c> carries it as its number, the way a Bool is bound; any
+        /// other kind, none.</summary>
+        public static float DerivedNumber(GraphTaskParameter declaration, string value) =>
+            declaration != null && declaration.kind == GraphTaskParameterKind.Bool && bool.TryParse(value, out bool on) && on ? 1f : 0f;
+
         private static string ValueOf(object value)
         {
             switch (value)
@@ -924,14 +929,15 @@ namespace PowerOfFire.DrawToPlay.Editor
                 string value = DerivedValue(tree, schema, node, kind, parameter, out _, out _);
                 if (value == null)
                     continue;
-                if (parameter.overridden && parameter.overrideRow.stringValue == value
+                float number = DerivedNumber(parameter.declaration, value);
+                if (parameter.overridden && parameter.overrideRow.stringValue == value && parameter.overrideRow.floatValue == number
                     && string.IsNullOrEmpty(parameter.overrideRow.keyId) && string.IsNullOrEmpty(parameter.overrideRow.entryId)
                     && string.IsNullOrEmpty(parameter.overrideRow.sourceParameterId))
                     continue;
                 if (!parameter.overridden && string.IsNullOrEmpty(value) && string.IsNullOrEmpty(parameter.declaration.stringValue)
                     && parameter.overrideRow == null)
                     continue;
-                SetParameter(run, parameter.declaration, value, 0f, "", "Derive Parameter");
+                SetParameter(run, parameter.declaration, value, number, "", "Derive Parameter");
                 if (parameter.overrideRow != null)
                     parameter.overrideRow.sourceParameterId = "";
                 changed++;

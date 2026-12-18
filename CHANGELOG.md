@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.50 - 2026-12-18
+- A derived Bool parameter is written as its number: a context's `bool` field derives `1`/`0`, which is what a Bool binds
+  from, beside its text. `StateTreeSchemaRules.DerivedNumber`.
+
 ## 0.6.49 - 2026-12-17
 - `LevelPresetTests`: an owned setting is drawn by any of the row's sections, not only the first, so a project's own
   section on every row leaves the test intact.

@@ -59,6 +59,8 @@ namespace PowerOfFire.DrawToPlay.Tests
     internal sealed class PickStubContext : StateTreeTaskAsset
     {
         [RowName(typeof(PickStubRow))] public string level = "";
+
+        public bool trip;
     }
 
     /// <summary>
@@ -245,6 +247,27 @@ namespace PowerOfFire.DrawToPlay.Tests
             StateTreeSchemaRules.ApplyDerived(fixture.host, fixture.schema);
             Assert.AreEqual("room.answered.again", StateTreeSchemaRules.Parameters(fixture.kind, fixture.step)
                 .Single(p => p.declaration.name == "talk.answer").stringValue, "the row changed, the step follows");
+        }
+
+        [Test]
+        public void ADerivedBool_IsWrittenAsTheNumberABoolBindsFrom()
+        {
+            Fixture fixture = Build();
+            fixture.template.parameters.Add(new GraphTaskParameter
+            {
+                name = "talk.trip", id = "trip", kind = GraphTaskParameterKind.Bool, floatValue = 1f,
+                derived = new GraphTaskParameterDerivation { source = GraphTaskParameterDerivation.Source.Context, member = "trip" }
+            });
+            var context = (PickStubContext)StateTreeEditorOps.FindParent(fixture.host, fixture.step).tasks[0];
+            float Trip() => StateTreeSchemaRules.Parameters(fixture.kind, fixture.step)
+                .Single(p => p.declaration.name == "talk.trip").overrideRow.floatValue;
+
+            StateTreeSchemaRules.ApplyDerived(fixture.host, fixture.schema);
+            Assert.AreEqual(0f, Trip(), "off: false");
+            context.trip = true;
+            Assert.Greater(StateTreeSchemaRules.ApplyDerived(fixture.host, fixture.schema), 0);
+            Assert.AreEqual(1f, Trip(), "on: true");
+            Assert.AreEqual(0, StateTreeSchemaRules.ApplyDerived(fixture.host, fixture.schema), "written once");
         }
 
         [Test]
